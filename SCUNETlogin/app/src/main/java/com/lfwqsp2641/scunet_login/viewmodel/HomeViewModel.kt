@@ -293,7 +293,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
                     private fun completeOnce(result: Network?) {
                         if (completed.compareAndSet(false, true)) {
-                            runCatching { connectivityManager.unregisterNetworkCallback(this) }
+                            try {
+                                connectivityManager.unregisterNetworkCallback(this)
+                            } catch (_: Exception) {
+                                // ignored
+                            }
                             if (continuation.isActive) {
                                 continuation.resume(result)
                             }
@@ -303,7 +307,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
                 continuation.invokeOnCancellation {
                     if (completed.compareAndSet(false, true)) {
-                        runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+                        try {
+                            connectivityManager.unregisterNetworkCallback(callback)
+                        } catch (_: Exception) {
+                            // ignored
+                        }
                     }
                 }
 
