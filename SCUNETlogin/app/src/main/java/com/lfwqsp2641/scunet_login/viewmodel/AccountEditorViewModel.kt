@@ -2,15 +2,17 @@ package com.lfwqsp2641.scunet_login.viewmodel
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lfwqsp2641.scunet_login.R
 import com.lfwqsp2641.scunet_login.data.dto.Account
 import com.lfwqsp2641.scunet_login.data.enums.ServiceType
 import com.lfwqsp2641.scunet_login.data.utils.configDataStore
+import com.lfwqsp2641.scunet_login.ui.model.ServiceDisplay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -20,9 +22,18 @@ import java.util.UUID
 class AccountEditorViewModel(application: Application) : AndroidViewModel(application) {
     private val dataStore = application.configDataStore
 
-    private val _uiState =
-        MutableStateFlow(Account("", "", "", "", ServiceType.EduNet.code))
-    val uiState: StateFlow<Account> = _uiState.asStateFlow()
+    var initialAccount = Account(
+        id = "",
+        remark = "",
+        username = "",
+        password = "",
+        service = ServiceType.EduNet.code
+    )
+    val remarkState = TextFieldState()
+    val usernameState = TextFieldState()
+    val passwordState = TextFieldState()
+    private val _serviceIndexState = MutableStateFlow(0)
+    val serviceIndexState = _serviceIndexState.asStateFlow()
 
     private val _fieldErrors = MutableStateFlow(AccountFieldErrors())
     val fieldErrors = _fieldErrors.asStateFlow()
@@ -36,31 +47,35 @@ class AccountEditorViewModel(application: Application) : AndroidViewModel(applic
     private val touchedFields = mutableSetOf<AccountField>()
     private var submitAttempted = false
 
-    private fun computeErrors(account: Account): AccountFieldErrors {
+    private fun computeErrors(): AccountFieldErrors {
         return AccountFieldErrors(
-            remarkError = if (account.remark.isBlank()) R.string.error_remark_required else null,
-            serviceError = if (account.service.isBlank()) R.string.error_service_required else null,
-            usernameError = if (account.username.isBlank()) R.string.error_username_required else null,
-            passwordError = if (account.password.isBlank()) R.string.error_password_required else null
+            remarkError = if (remarkState.text.isBlank()) R.string.error_remark_required else null,
+            usernameError = if (usernameState.text.isBlank()) R.string.error_username_required else null,
+            passwordError = if (passwordState.text.isBlank()) R.string.error_password_required else null,
+            serviceError = if (serviceIndexState.value < 0 || serviceIndexState.value > ServiceDisplay.entries.size)
+                R.string.error_service_required else null
         )
     }
 
     private fun refreshValidation() {
-        val allErrors = computeErrors(_uiState.value)
+        val allErrors = computeErrors()
         _canSave.value = !allErrors.hasErrors
         _fieldErrors.value = allErrors.visibleFor(touchedFields, submitAttempted)
     }
 
-    fun onFieldChange(updated: Account, touchedField: AccountField? = null) {
-        _uiState.value = updated
-        if (touchedField != null) touchedFields.add(touchedField)
-        refreshValidation()
+    fun setServiceIndex(index: Int) {
+        _serviceIndexState.value = index
     }
 
     fun loadAccount(id: String) {
         viewModelScope.launch {
             dataStore.data.firstOrNull()?.accounts?.find { it.id == id }?.let { found ->
-                _uiState.value = found
+                initialAccount = found
+                remarkState.setTextAndPlaceCursorAtEnd(found.remark)
+                usernameState.setTextAndPlaceCursorAtEnd(found.username)
+                passwordState.setTextAndPlaceCursorAtEnd(found.password)
+                _serviceIndexState.value =
+                    ServiceDisplay.entries.indexOfFirst { it.serviceType.code == found.service }
                 touchedFields.clear()
                 submitAttempted = false
                 refreshValidation()
@@ -74,7 +89,13 @@ class AccountEditorViewModel(application: Application) : AndroidViewModel(applic
             refreshValidation()
             if (!_canSave.value) return@launch
 
-            val currentAccount = _uiState.value
+            val currentAccount = initialAccount.copy(
+                remark = remarkState.text.toString(),
+                username = usernameState.text.toString(),
+                password = passwordState.text.toString(),
+                service = ServiceDisplay.entries.elementAtOrNull(_serviceIndexState.value)?.serviceType?.code
+                    ?: ServiceType.EduNet.code
+            )
             dataStore.updateData { config ->
                 val newList = config.accounts.toMutableList()
                 val index = newList.indexOfFirst { it.id == currentAccount.id }

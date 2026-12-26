@@ -401,9 +401,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun checkAccessLocalNetworkPermission() {
         viewModelScope.launch {
-            val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN || ContextCompat.checkSelfPermission(
-                getApplication(), Manifest.permission.ACCESS_LOCAL_NETWORK
-            ) == PackageManager.PERMISSION_GRANTED
+            val granted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN || ContextCompat.checkSelfPermission(
+                    getApplication(), Manifest.permission.ACCESS_LOCAL_NETWORK
+                ) == PackageManager.PERMISSION_GRANTED
             _isAccessLocalNetworkPermissionGrantedFlow.value = granted
         }
     }

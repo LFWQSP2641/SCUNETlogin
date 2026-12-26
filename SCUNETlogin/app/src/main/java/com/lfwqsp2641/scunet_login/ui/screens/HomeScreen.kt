@@ -28,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
@@ -54,9 +53,16 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -255,7 +261,7 @@ private fun HomeAccountHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_description),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
             contentDescription = stringResource(R.string.account),
             tint = MiuixTheme.colorScheme.primary,
         )
@@ -272,7 +278,7 @@ private fun HomeAccountHeader(
             backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_add),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                 contentDescription = stringResource(R.string.add_account),
                 tint = MiuixTheme.colorScheme.primary,
             )
@@ -335,7 +341,7 @@ private fun AccountSelectionButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_draft),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.File),
                 contentDescription = stringResource(R.string.configuration),
                 tint = MiuixTheme.colorScheme.primary
             )
@@ -346,7 +352,7 @@ private fun AccountSelectionButton(
             )
             Spacer(modifier = Modifier.weight(1f))
             Icon(
-                painter = painterResource(R.drawable.ic_unfold_more),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore2),
                 contentDescription = stringResource(R.string.toggle_account),
                 tint = MiuixTheme.colorScheme.onSurfaceSecondary
             )
@@ -490,7 +496,7 @@ private fun HomeLoginButton(
             modifier = Modifier
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_more_vert),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                 contentDescription = stringResource(R.string.more_action),
                 tint = MiuixTheme.colorScheme.onSurface
             )
@@ -520,7 +526,7 @@ private fun AccountListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_draft),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.File),
                 contentDescription = stringResource(R.string.configuration),
                 tint = MiuixTheme.colorScheme.primary
             )
@@ -570,7 +576,7 @@ private fun AccountListItemMenu(
         modifier = modifier
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_more_vert),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
             contentDescription = stringResource(R.string.more_action),
             tint = MiuixTheme.colorScheme.onSurfaceSecondary
         )

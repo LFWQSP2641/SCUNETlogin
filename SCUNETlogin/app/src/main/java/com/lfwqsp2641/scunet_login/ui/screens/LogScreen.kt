@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +35,10 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.PageDown
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -61,7 +64,7 @@ fun LogScreen(modifier: Modifier = Modifier) {
                         }
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_keyboard_double_arrow_down),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.PageDown),
                             contentDescription = stringResource(R.string.scroll_to_bottom),
                             tint = MiuixTheme.colorScheme.onSurface
                         )
@@ -71,7 +74,7 @@ fun LogScreen(modifier: Modifier = Modifier) {
                         onClick = { viewModel.clearLogs() }
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_clear_all),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                             contentDescription = stringResource(R.string.clear),
                             tint = MiuixTheme.colorScheme.onSurface
                         )

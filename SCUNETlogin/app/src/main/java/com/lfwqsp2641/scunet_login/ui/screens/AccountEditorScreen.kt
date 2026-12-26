@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,7 +18,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lfwqsp2641.scunet_login.R
 import com.lfwqsp2641.scunet_login.ui.model.ServiceDisplay
 import com.lfwqsp2641.scunet_login.viewmodel.AccountEditorViewModel
-import com.lfwqsp2641.scunet_login.viewmodel.AccountField
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -27,8 +26,11 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -37,12 +39,9 @@ fun AccountEditorScreen(
     navController: NavController,
 ) {
     val viewModel: AccountEditorViewModel = viewModel()
-    val account by viewModel.uiState.collectAsStateWithLifecycle()
     val fieldErrors by viewModel.fieldErrors.collectAsStateWithLifecycle()
     val canSave by viewModel.canSave.collectAsStateWithLifecycle()
-    val selectedIndex =
-        ServiceDisplay.entries.indexOfFirst { it.serviceType.code == account.service }
-            .takeIf { it != -1 } ?: 0
+    val selectedIndex by viewModel.serviceIndexState.collectAsStateWithLifecycle()
 
     LaunchedEffect(accountId) {
         if (accountId != null) viewModel.loadAccount(accountId)
@@ -64,7 +63,7 @@ fun AccountEditorScreen(
                 navigationIcon = {
                     IconButton(onClick = { navController.pop() }) {
                         Icon(
-                            painterResource(R.drawable.ic_arrow_back),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                             contentDescription = stringResource(R.string.back),
                             tint = MiuixTheme.colorScheme.onSurface
                         )
@@ -95,15 +94,9 @@ fun AccountEditorScreen(
                     ) {
                         TextField(
                             modifier = Modifier.fillMaxWidth(),
-                            value = account.remark,
-                            onValueChange = {
-                                viewModel.onFieldChange(
-                                    account.copy(remark = it),
-                                    touchedField = AccountField.Remark
-                                )
-                            },
+                            state = viewModel.remarkState,
                             label = stringResource(R.string.remark),
-                            singleLine = true
+                            lineLimits = TextFieldLineLimits.SingleLine
                         )
                         if (fieldErrors.remarkError != null) {
                             Text(
@@ -115,15 +108,9 @@ fun AccountEditorScreen(
                         }
                         TextField(
                             modifier = Modifier.fillMaxWidth(),
-                            value = account.username,
-                            onValueChange = {
-                                viewModel.onFieldChange(
-                                    account.copy(username = it),
-                                    touchedField = AccountField.Username
-                                )
-                            },
+                            state = viewModel.usernameState,
                             label = stringResource(R.string.student_id),
-                            singleLine = true
+                            lineLimits = TextFieldLineLimits.SingleLine
                         )
                         if (fieldErrors.usernameError != null) {
                             Text(
@@ -135,15 +122,9 @@ fun AccountEditorScreen(
                         }
                         TextField(
                             modifier = Modifier.fillMaxWidth(),
-                            value = account.password,
-                            onValueChange = {
-                                viewModel.onFieldChange(
-                                    account.copy(password = it),
-                                    touchedField = AccountField.Password
-                                )
-                            },
+                            state = viewModel.passwordState,
                             label = stringResource(R.string.password),
-                            singleLine = true
+                            lineLimits = TextFieldLineLimits.SingleLine
                         )
                         if (fieldErrors.passwordError != null) {
                             Text(
@@ -159,10 +140,7 @@ fun AccountEditorScreen(
                             items = ServiceDisplay.entries.map { stringResource(it.label) },
                             selectedIndex = selectedIndex,
                             onSelectedIndexChange = { index ->
-                                viewModel.onFieldChange(
-                                    account.copy(service = ServiceDisplay.entries[index].serviceType.code),
-                                    touchedField = AccountField.Service
-                                )
+                                viewModel.setServiceIndex(index)
                             }
                         )
                         if (fieldErrors.serviceError != null) {

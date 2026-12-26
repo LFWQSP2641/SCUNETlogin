@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "com.lfwqsp2641.scunet_login"
-        minSdk = 28
+        minSdk = 33
         targetSdk = 37
         versionCode = 9
         versionName = "1.3.1"
@@ -61,14 +61,19 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.miuix.ui.android)
-    implementation(libs.miuix.preference.android)
-    implementation(libs.miuix.nav.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.icons.symbol)
+    implementation(libs.miuix.material)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.squircle)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.nav)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
     implementation(libs.hiddenapibypass)
