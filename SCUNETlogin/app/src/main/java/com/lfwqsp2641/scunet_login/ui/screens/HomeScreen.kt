@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lfwqsp2641.scunet_login.R
 import com.lfwqsp2641.scunet_login.data.dto.Account
-import com.lfwqsp2641.scunet_login.ui.Routes
 import com.lfwqsp2641.scunet_login.ui.model.ServiceDisplay
 import com.lfwqsp2641.scunet_login.viewmodel.HomeViewModel
 import top.yukonga.miuix.kmp.basic.Button
@@ -55,12 +54,11 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore2
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -68,7 +66,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    navController: NavController,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpenAccountEditor: (String?) -> Unit,
 ) {
     val viewModel: HomeViewModel = viewModel()
     val accounts by viewModel.accountsState.collectAsStateWithLifecycle()
@@ -101,15 +100,16 @@ fun HomeScreen(
         snackbarHost = {
             SnackbarHost(state = snackbarHostState)
         }
-    ) { padding ->
+    ) { innerPadding ->
+        val mergedPadding = mergePadding(innerPadding, contentPadding)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(mergedPadding)
         ) {
             HomeAccountSection(
                 activatedAccount = activatedAccount,
-                navController = navController,
+                onOpenAccountEditor = onOpenAccountEditor,
                 onSelectAccount = { accountListBottomSheet = true }
             )
             Spacer(modifier = Modifier.weight(1f))
@@ -205,7 +205,7 @@ fun HomeScreen(
                             },
                             onEdit = {
                                 accountListBottomSheet = false
-                                navController.push(Routes.AccountEditor(id = account.id))
+                                onOpenAccountEditor(account.id)
                             },
                             onDelete = { viewModel.deleteAccount(account.id) }
                         )
@@ -219,7 +219,7 @@ fun HomeScreen(
 @Composable
 private fun HomeAccountSection(
     activatedAccount: Account?,
-    navController: NavController,
+    onOpenAccountEditor: (String?) -> Unit,
     onSelectAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -234,7 +234,7 @@ private fun HomeAccountSection(
         ) {
             HomeAccountHeader(
                 onAddAccount = {
-                    navController.push(Routes.AccountEditor(id = null))
+                    onOpenAccountEditor(null)
                 }
             )
 
@@ -352,7 +352,7 @@ private fun AccountSelectionButton(
             )
             Spacer(modifier = Modifier.weight(1f))
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore2),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore),
                 contentDescription = stringResource(R.string.toggle_account),
                 tint = MiuixTheme.colorScheme.onSurfaceSecondary
             )

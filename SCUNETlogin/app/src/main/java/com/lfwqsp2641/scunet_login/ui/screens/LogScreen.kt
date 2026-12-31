@@ -2,7 +2,7 @@ package com.lfwqsp2641.scunet_login.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +42,10 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun LogScreen(modifier: Modifier = Modifier) {
+fun LogScreen(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val viewModel: LogViewModel = viewModel()
     val logs by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
@@ -82,23 +85,30 @@ fun LogScreen(modifier: Modifier = Modifier) {
                 }
             )
         }
-    ) { padding ->
-        Column(
+    ) { innerPadding ->
+        val mergedPadding = mergePadding(innerPadding, contentPadding)
+        LogContent(
+            logs = logs,
+            listState = listState,
+            contentPadding = mergedPadding,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MiuixTheme.colorScheme.background)
-                .padding(padding)
-        ) {
-            LogContent(logs = logs, listState = listState)
-        }
+        )
     }
 }
 
 @Composable
-private fun LogContent(logs: List<TaskLog>, listState: LazyListState) {
+private fun LogContent(
+    logs: List<TaskLog>,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize()
+        contentPadding = contentPadding,
+        modifier = modifier
     ) {
         itemsIndexed(logs) { index, log ->
             val backgroundColor = if (index % 2 == 0) {
