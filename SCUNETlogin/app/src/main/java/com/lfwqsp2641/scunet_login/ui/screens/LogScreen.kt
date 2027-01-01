@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,9 +33,12 @@ import com.lfwqsp2641.scunet_login.viewmodel.LogViewModel
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.PageDown
@@ -50,12 +54,18 @@ fun LogScreen(
     val logs by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val scrollBehavior = MiuixScrollBehavior()
+    val backgroundColor = MiuixTheme.colorScheme.background
+    val logBackdrop = rememberLayerBackdrop(backgroundColor = backgroundColor)
 
     Scaffold(
         modifier = modifier,
+        containerColor = backgroundColor,
         topBar = {
-            SmallTopAppBar(
+            GlassTopAppBar(
                 title = stringResource(R.string.log),
+                backdrop = logBackdrop,
+                scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(
                         onClick = {
@@ -93,7 +103,9 @@ fun LogScreen(
             contentPadding = mergedPadding,
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background)
+                .layerBackdrop(logBackdrop)
+                .background(backgroundColor)
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
         )
     }
 }

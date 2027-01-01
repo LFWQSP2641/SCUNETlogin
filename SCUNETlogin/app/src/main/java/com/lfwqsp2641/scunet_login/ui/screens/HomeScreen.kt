@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +14,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
@@ -41,6 +47,7 @@ import com.lfwqsp2641.scunet_login.data.dto.Account
 import com.lfwqsp2641.scunet_login.ui.model.ServiceDisplay
 import com.lfwqsp2641.scunet_login.viewmodel.HomeViewModel
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -48,18 +55,28 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.CheckCircleFill
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.icon.symbol.Power
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.SecurityCheckFill
+import top.yukonga.miuix.kmp.icon.symbol.Shield
+import top.yukonga.miuix.kmp.icon.symbol.Wlan
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -67,6 +84,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun HomeScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    sheetBridge: SheetBridge,
+    snackbarHostState: SnackbarHostState,
     onOpenAccountEditor: (String?) -> Unit,
 ) {
     val viewModel: HomeViewModel = viewModel()
@@ -74,8 +93,8 @@ fun HomeScreen(
     val activatedId by viewModel.activatedIdState.collectAsStateWithLifecycle()
     val activatedAccount = accounts.firstOrNull { it.id == activatedId } ?: accounts.firstOrNull()
 
-    var accountListBottomSheet by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val backgroundColor = MiuixTheme.colorScheme.background
+    val topBarBackdrop = rememberLayerBackdrop(backgroundColor = backgroundColor)
 
     val currentSsid by viewModel.currentSsid.collectAsStateWithLifecycle()
     val networkStatus = currentSsid ?: stringResource(R.string.network_fetching)
@@ -97,119 +116,87 @@ fun HomeScreen(
 
     Scaffold(
         modifier = modifier,
-        snackbarHost = {
-            SnackbarHost(state = snackbarHostState)
-        }
+        containerColor = backgroundColor,
+        topBar = {
+            GlassTopAppBar(
+                title = stringResource(R.string.app_name),
+                backdrop = topBarBackdrop,
+                expandable = false,
+            )
+        },
     ) { innerPadding ->
         val mergedPadding = mergePadding(innerPadding, contentPadding)
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .layerBackdrop(topBarBackdrop)
+                .background(backgroundColor)
                 .padding(mergedPadding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Spacer(modifier = Modifier.height(4.dp))
             HomeAccountSection(
                 activatedAccount = activatedAccount,
                 onOpenAccountEditor = onOpenAccountEditor,
-                onSelectAccount = { accountListBottomSheet = true }
+                onSelectAccount = sheetBridge.onShow
+            )
+            HomeNetworkCard(
+                networkStatus = networkStatus,
+                isShizukuEnabled = isShizukuEnabled,
+                autoManageNetworkChecked = autoManageNetworkChecked,
+                onRefreshSsid = { viewModel.fetchSsid() },
+                onAutoManageChange = { newValue ->
+                    if (newValue) {
+                        if (isShizukuEnabled) {
+                            autoManageNetworkChecked = true
+                        } else {
+                            viewModel.requestShizukuPermission()
+                        }
+                    } else {
+                        autoManageNetworkChecked = false
+                    }
+                },
             )
             Spacer(modifier = Modifier.weight(1f))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                cornerRadius = 16.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.current_network, networkStatus),
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
-                        modifier = Modifier.clickable(onClick = { viewModel.fetchSsid() })
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = autoManageNetworkChecked,
-                                role = Role.Checkbox,
-                                onValueChange = { newValue ->
-                                    if (newValue) {
-                                        if (isShizukuEnabled) {
-                                            autoManageNetworkChecked = true
-                                        } else {
-                                            viewModel.requestShizukuPermission()
-                                        }
-                                    } else {
-                                        autoManageNetworkChecked = false
-                                    }
-                                }
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            state = ToggleableState(autoManageNetworkChecked),
-                            onClick = null
-                        )
-                        Text(
-                            text = stringResource(R.string.auto_manage_network_shizuku),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainer
-                        )
-                    }
-                }
-            }
-            HomeLoginButton(
+            HomeActionDock(
                 viewModel = viewModel,
-                autoManageNetworkChecked = autoManageNetworkChecked
+                autoManageNetworkChecked = autoManageNetworkChecked,
+                modifier = Modifier.padding(bottom = 12.dp),
             )
         }
-        OverlayBottomSheet(
-            show = accountListBottomSheet,
-            onDismissRequest = { accountListBottomSheet = false }
-        ) {
-            Column(
+        GlassBottomSheet(
+            show = sheetBridge.show,
+            onDismissRequest = sheetBridge.onRequestDismiss,
+            onDismissFinished = sheetBridge.onDismissFinished,
+            backdrop = sheetBridge.backdrop,
+            title = stringResource(R.string.account),
+        ) { sheetPadding ->
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                    .heightIn(min = 100.dp, max = 400.dp)
+                    .padding(sheetPadding)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.account),
-                    style = MiuixTheme.textStyles.title1,
-                    fontWeight = FontWeight.Bold,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(
-                        start = 24.dp,
-                        end = 24.dp,
-                        top = 8.dp,
-                        bottom = 16.dp,
-                    ),
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 100.dp, max = 400.dp)
-                        .padding(horizontal = 16.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(accounts, key = { account -> account.id }) { account ->
-                        AccountListItem(
-                            account = account,
-                            onSelect = {
-                                viewModel.activateAccount(account.id)
-                                accountListBottomSheet = false
-                            },
-                            onEdit = {
-                                accountListBottomSheet = false
-                                onOpenAccountEditor(account.id)
-                            },
-                            onDelete = { viewModel.deleteAccount(account.id) }
-                        )
-                    }
+                items(accounts, key = { account -> account.id }) { account ->
+                    AccountListItem(
+                        account = account,
+                        isActivated = account.id == activatedAccount?.id,
+                        backdrop = sheetBridge.backdrop,
+                        onSelect = {
+                            viewModel.activateAccount(account.id)
+                            sheetBridge.onRequestDismiss()
+                        },
+                        onEdit = {
+                            sheetBridge.onRequestDismiss()
+                            onOpenAccountEditor(account.id)
+                        },
+                        onDelete = { viewModel.deleteAccount(account.id) }
+                    )
                 }
             }
         }
@@ -224,7 +211,7 @@ private fun HomeAccountSection(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier.fillMaxWidth(),
         cornerRadius = 16.dp
     ) {
         Column(
@@ -341,9 +328,10 @@ private fun AccountSelectionButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.File),
-                contentDescription = stringResource(R.string.configuration),
-                tint = MiuixTheme.colorScheme.primary
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.CheckCircleFill),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
             )
             Text(
                 text = account.remark,
@@ -417,7 +405,109 @@ private fun AccountDetailRow(
 }
 
 @Composable
-private fun HomeLoginButton(
+private fun HomeNetworkCard(
+    networkStatus: String,
+    isShizukuEnabled: Boolean,
+    autoManageNetworkChecked: Boolean,
+    onRefreshSsid: () -> Unit,
+    onAutoManageChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 16.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Wlan),
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.current_network, networkStatus),
+                    style = MiuixTheme.textStyles.body1,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onRefreshSsid)
+                )
+                IconButton(
+                    onClick = onRefreshSsid,
+                    cornerRadius = 12.dp,
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Surface(
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = autoManageNetworkChecked,
+                            role = Role.Checkbox,
+                            onValueChange = onAutoManageChange
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(
+                            if (isShizukuEnabled) MiuixIcons.Symbol.SecurityCheckFill
+                            else MiuixIcons.Symbol.Shield
+                        ),
+                        contentDescription = null,
+                        tint = if (isShizukuEnabled) MiuixTheme.colorScheme.primary
+                        else MiuixTheme.colorScheme.onSurfaceSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.auto_manage_network_shizuku),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Checkbox(
+                        state = ToggleableState(autoManageNetworkChecked),
+                        onClick = null
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeActionDock(
     viewModel: HomeViewModel,
     autoManageNetworkChecked: Boolean,
     modifier: Modifier = Modifier
@@ -435,27 +525,20 @@ private fun HomeLoginButton(
         }?.let { viewModel.setAccessLocalNetworkPermissionGranted(it) }
     }
 
-    val entry = DropdownEntry(
-        items = listOf(
-            DropdownItem(
-                text = stringResource(R.string.logout),
-                onClick = {
-                    if (!isAccessLocalNetworkGranted
-                        && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
-                    ) {
-                        val permissions = listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
-                        if (isShizukuEnabled) {
-                            viewModel.grantPermissionsByShizuku(permissions)
-                            return@DropdownItem
-                        }
-                        permissionLauncher.launch(permissions.toTypedArray())
-                        return@DropdownItem
-                    }
-                    viewModel.startLogout(autoManageNetworkChecked)
-                }
-            )
-        )
-    )
+    val runWithPermission: (() -> Unit) -> Unit = { action ->
+        if (!isAccessLocalNetworkGranted
+            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
+        ) {
+            val permissions = listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            if (isShizukuEnabled) {
+                viewModel.grantPermissionsByShizuku(permissions)
+            } else {
+                permissionLauncher.launch(permissions.toTypedArray())
+            }
+        } else {
+            action()
+        }
+    }
 
     LifecycleResumeEffect(Unit) {
         viewModel.checkAccessLocalNetworkPermission()
@@ -464,42 +547,46 @@ private fun HomeLoginButton(
     }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Button(
             onClick = {
-                if (!isAccessLocalNetworkGranted
-                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
-                ) {
-                    val permissions = listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
-                    if (isShizukuEnabled) {
-                        viewModel.grantPermissionsByShizuku(permissions)
-                        return@Button
-                    }
-                    permissionLauncher.launch(permissions.toTypedArray())
-                    return@Button
+                runWithPermission {
+                    viewModel.startLogin(autoManageNetworkChecked)
                 }
-                viewModel.startLogin(autoManageNetworkChecked)
             },
             modifier = Modifier
                 .weight(1f)
-                .padding(end = 8.dp),
-            cornerRadius = 16.dp
+                .height(54.dp),
+            cornerRadius = 27.dp,
+            colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
-            Text(stringResource(R.string.login))
-        }
-        OverlayIconDropdownMenu(
-            entry = entry,
-            modifier = Modifier
-        ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                contentDescription = stringResource(R.string.more_action),
-                tint = MiuixTheme.colorScheme.onSurface
+            Text(
+                text = stringResource(R.string.login),
+                style = MiuixTheme.textStyles.button,
+                fontWeight = FontWeight.SemiBold,
             )
+        }
+        Surface(
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(27.dp),
+            onClick = {
+                runWithPermission {
+                    viewModel.startLogout(autoManageNetworkChecked)
+                }
+            },
+            modifier = Modifier.size(54.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Power),
+                    contentDescription = stringResource(R.string.logout),
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
@@ -507,6 +594,8 @@ private fun HomeLoginButton(
 @Composable
 private fun AccountListItem(
     account: Account,
+    isActivated: Boolean,
+    backdrop: Backdrop,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -526,9 +615,13 @@ private fun AccountListItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.File),
+                painter = rememberSymbolPainter(
+                    if (isActivated) MiuixIcons.Symbol.CheckCircleFill
+                    else MiuixIcons.Symbol.File
+                ),
                 contentDescription = stringResource(R.string.configuration),
-                tint = MiuixTheme.colorScheme.primary
+                tint = if (isActivated) MiuixTheme.colorScheme.primary
+                else MiuixTheme.colorScheme.onSurfaceSecondary
             )
             Column(
                 modifier = Modifier.weight(1f)
@@ -536,7 +629,9 @@ private fun AccountListItem(
                 Text(
                     text = account.remark,
                     style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface
+                    fontWeight = if (isActivated) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isActivated) MiuixTheme.colorScheme.primary
+                    else MiuixTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "${account.service} - ${account.username}",
@@ -545,6 +640,7 @@ private fun AccountListItem(
                 )
             }
             AccountListItemMenu(
+                backdrop = backdrop,
                 onEdit = onEdit,
                 onDelete = onDelete
             )
@@ -554,31 +650,51 @@ private fun AccountListItem(
 
 @Composable
 private fun AccountListItemMenu(
+    backdrop: Backdrop,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expanded by remember { mutableStateOf(false) }
+    val anchor = rememberGlassPopupAnchor()
     val entry = DropdownEntry(
         items = listOf(
             DropdownItem(
                 text = stringResource(R.string.edit_action),
-                onClick = onEdit
+                onClick = {
+                    expanded = false
+                    onEdit()
+                }
             ),
             DropdownItem(
                 text = stringResource(R.string.delete),
-                onClick = onDelete
+                onClick = {
+                    expanded = false
+                    onDelete()
+                }
             )
         )
     )
 
-    OverlayIconDropdownMenu(
-        entry = entry,
-        modifier = modifier
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-            contentDescription = stringResource(R.string.more_action),
-            tint = MiuixTheme.colorScheme.onSurfaceSecondary
+    Box(modifier = modifier) {
+        GlassIconDropdownMenu(
+            show = expanded,
+            onDismissRequest = { expanded = false },
+            anchor = anchor,
+            entry = entry,
+            backdrop = backdrop,
+            anchorContent = {
+                IconButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                        contentDescription = stringResource(R.string.more_action),
+                        tint = MiuixTheme.colorScheme.onSurfaceSecondary
+                    )
+                }
+            },
         )
     }
 }

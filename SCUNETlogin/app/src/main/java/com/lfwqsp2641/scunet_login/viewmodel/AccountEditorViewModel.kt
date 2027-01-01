@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lfwqsp2641.scunet_login.R
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -47,12 +49,26 @@ class AccountEditorViewModel(application: Application) : AndroidViewModel(applic
     private val touchedFields = mutableSetOf<AccountField>()
     private var submitAttempted = false
 
+    init {
+        viewModelScope.launch {
+            combine(
+                snapshotFlow { remarkState.text.toString() },
+                snapshotFlow { usernameState.text.toString() },
+                snapshotFlow { passwordState.text.toString() },
+                _serviceIndexState,
+            ) { _, _, _, _ -> Unit }
+                .collect {
+                    refreshValidation()
+                }
+        }
+    }
+
     private fun computeErrors(): AccountFieldErrors {
         return AccountFieldErrors(
             remarkError = if (remarkState.text.isBlank()) R.string.error_remark_required else null,
             usernameError = if (usernameState.text.isBlank()) R.string.error_username_required else null,
             passwordError = if (passwordState.text.isBlank()) R.string.error_password_required else null,
-            serviceError = if (serviceIndexState.value < 0 || serviceIndexState.value > ServiceDisplay.entries.size)
+            serviceError = if (serviceIndexState.value !in ServiceDisplay.entries.indices)
                 R.string.error_service_required else null
         )
     }
@@ -65,6 +81,8 @@ class AccountEditorViewModel(application: Application) : AndroidViewModel(applic
 
     fun setServiceIndex(index: Int) {
         _serviceIndexState.value = index
+        touchedFields.add(AccountField.Service)
+        refreshValidation()
     }
 
     fun loadAccount(id: String) {
