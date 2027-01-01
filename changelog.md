@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 - 2027-01-01
+
+Happy New Year! 🎉
+
+- Migrate to the OS4 design style in miuix
+- Add glass effect support
+- Refactor the navigation
+- Update dependencies
+
 ## 1.3.1 - 2026-11-20
 
 - Refactor Shizuku permission management
